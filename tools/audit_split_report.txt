@@ -1,0 +1,12 @@
+AUDIT OF THE SPLIT BEHIND ConeNet_v8 / Table 1
+patches: 20000 (train 14400, val 1600, test 4000; Table 1 used first 400 test patches)
+patches traced to a SIDD source image: 20000
+train  : 160 source images, scenes ['001', '002', '003', '004', '005', '006', '007', '008', '009', '010']
+val    : 160 source images, scenes ['001', '002', '003', '004', '005', '006', '007', '008', '009', '010']
+test   : 160 source images, scenes ['001', '002', '003', '004', '005', '006', '007', '008', '009', '010']
+table1 : 146 source images, scenes ['001', '002', '003', '004', '005', '006', '007', '008', '009', '010']
+test patches whose source IMAGE also has patches in train: 4000/4000 (100.0%)
+val  patches whose source IMAGE also has patches in train: 1600/1600 (100.0%)
+Table-1 patches whose source IMAGE is in train: 400/400
+test scenes also present in train: ['001', '002', '003', '004', '005', '006', '007', '008', '009', '010']
+Conclusion: the split is at PATCH level, so the test set is not independent of training.

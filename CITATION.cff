@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper below."
+title: "HSENet: code for 'Deep Denoiser: A Hybrid Deep Learning Approach for Image Noise Reduction'"
+authors:
+  - family-names: Baloch
+    given-names: Laila
+  - family-names: Ali
+    given-names: Muhammad Shoaib
+  - family-names: Ali
+    given-names: Raza
+  - family-names: Bazai
+    given-names: Sibghat Ullah
+  - family-names: Mokhtar
+    given-names: Norrima
+license: MIT
+preferred-citation:
+  type: article
+  title: "Deep Denoiser: A Hybrid Deep Learning Approach for Image Noise Reduction"
+  authors:
+    - family-names: Baloch
+      given-names: Laila
+    - family-names: Ali
+      given-names: Muhammad Shoaib
+    - family-names: Ali
+      given-names: Raza
+    - family-names: Bazai
+      given-names: Sibghat Ullah
+    - family-names: Mokhtar
+      given-names: Norrima
+  journal: "IEEE Transactions on Consumer Electronics"
+  notes: "Under review (manuscript TCE-2026-10-4168)"

@@ -1,0 +1,7 @@
+# Baselines (Restormer, Uformer, BM3D) and FLOP counting
+torch>=2.0
+einops
+timm
+natsort
+thop
+bm3d

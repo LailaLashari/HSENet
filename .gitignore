@@ -1,0 +1,14 @@
+# data, weights and outputs are not tracked (see README)
+data/
+runs/
+weights/*.keras
+weights/baselines/
+third_party/*
+!third_party/README.md
+dnd_submission/
+sidd_benchmark_submission/
+outputs/
+__pycache__/
+*.pyc
+.DS_Store
+.venv/

@@ -1,0 +1,8 @@
+# HSENet training and evaluation (Python 3.10)
+tensorflow==2.15.0        # on Apple silicon: tensorflow-macos==2.15.0 + tensorflow-metal
+numpy<2
+opencv-python
+scikit-image
+scipy
+h5py
+pandas
