@@ -12,3 +12,5 @@ __pycache__/
 *.pyc
 .DS_Store
 .venv/
+weights/*.h5
+!weights/HSENet.h5

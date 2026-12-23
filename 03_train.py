@@ -24,8 +24,9 @@ Changed:
     Note: after a resume the early-stopping / plateau counters restart (documented in run_config.json).
 
 Examples
-  python 03_train.py --tag HSENet_full                         # with Swin (paper architecture)
-  python 03_train.py --tag abl_noSwin        --no_swin         # = old ConeNet_v8 architecture
+  python 03_train.py --data data/SIDD_scene_split_mixed --tag HSENet --no_swin   # final HSENet (mixed-scale patches)
+  python 03_train.py --tag HSENet_native --no_swin                               # native-resolution patches only
+  python 03_train.py --tag HSENetS                                               # HSENet-S, with Swin blocks
   python 03_train.py --tag abl_noSE          --no_se
   python 03_train.py --tag abl_noAttGate     --no_att_gate
   python 03_train.py --tag abl_noBottleneckSA --no_bottleneck_sa
@@ -43,7 +44,7 @@ import numpy as np
 import tensorflow as tf
 from tensorflow.keras.callbacks import (CSVLogger, EarlyStopping, LearningRateScheduler, ModelCheckpoint,
                                         ReduceLROnPlateau)
-from tensorflow.keras.optimizers import Adam   # same optimizer as every run so far (HSENet_full, ablations, DnCNN)
+from tensorflow.keras.optimizers import Adam   # same optimizer for every run (HSENet variants and DnCNN)
 
 import importlib
 import hsenet_tf as H

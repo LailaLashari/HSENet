@@ -1,0 +1,35 @@
+{
+  "tag": "v6arch_downScale",
+  "mode": "down",
+  "seed": 2026,
+  "arch": "hsenet",
+  "no_swin": true,
+  "loss": "combined",
+  "batch": 16,
+  "lr": 0.0001,
+  "schedule": "plateau",
+  "patience": 10,
+  "plateau_patience": 3,
+  "min_delta": 0.02,
+  "start_from_epoch": 10,
+  "max_epochs": 100,
+  "n_params": 11568215,
+  "channel_order": "rgb",
+  "input_size": 128,
+  "n_train": 20250,
+  "n_val": 2400,
+  "train_kinds": {
+    "down": 20250
+  },
+  "epochs_run": 47,
+  "best_epoch": 44,
+  "best_val_psnr": 41.24032211303711,
+  "train_seconds": 24628.913390636444,
+  "finished": true,
+  "devices": [
+    "/physical_device:CPU:0",
+    "/physical_device:GPU:0",
+    "/physical_device:GPU:1"
+  ],
+  "tf_version": "2.21.0"
+}

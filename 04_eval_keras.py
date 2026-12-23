@@ -18,9 +18,9 @@ Protocol
     (output copied to host), plus parameter count and FLOPs at 128x128 and per 256x256 image
 
 Examples
-  python 04_eval_keras.py --model runs/HSENet_full/HSENet_full.keras --dataset sidd_val
+  python 04_eval_keras.py --model weights/HSENet.h5 --dataset sidd_val
   python 04_eval_keras.py --model ../DSENet/DN_model/ConeNet_v8.keras --channel_order bgr --dataset sidd_val --tag ConeNet_v8_old
-  python 04_eval_keras.py --model runs/HSENet_full/HSENet_full.keras --dataset paired \
+  python 04_eval_keras.py --model weights/HSENet.h5 --dataset paired \
         --noisy_dir "../DSENet/dataset/RENOIR/RENOIR Dataset full/input" \
         --gt_dir "../DSENet/dataset/RENOIR/RENOIR Dataset full/groundtruth" --tag RENOIR_Mi3
 """

@@ -11,22 +11,27 @@ UW=weights/baselines/Uformer_B.pth
 CL=data/CBSD68/original_png
 mkdir -p "$OUT"
 
-# ---- 1. data split (by capture and scene, native-resolution 128x128 crops) ----------------------
-[ -d data/SIDD_scene_split/train ] || python 02_build_sidd_split.py
+# ---- 1. data split (by capture and scene) --------------------------------------------------------
+[ -d data/SIDD_scene_split/train ] || python 02_build_sidd_split.py                       # native patches
+[ -d data/SIDD_scene_split_mixed/train ] || python 02_build_sidd_split.py --scale_mode mixed --out data/SIDD_scene_split_mixed
+[ -d data/SIDD_scene_split_down/train ] || python 02_build_sidd_split.py --scale_mode down --out data/SIDD_scene_split_down
 
-# ---- 2. training (optional: released weights reproduce the paper) ------------------------------
+# ---- 2. training (optional: the released weights reproduce the paper) ---------------------------
+# The final HSENet was trained with train/HSENet_kaggle_training.ipynb (Kaggle, TF 2.21); the command below is the
+# equivalent local run.
 if [ "${TRAIN:-0}" = "1" ]; then
-  python 03_train.py --tag HSENet_full
-  python 03_train.py --tag abl_noSwin --no_swin
-  python 03_train.py --tag abl_noAttention --no_att_gate --no_bottleneck_sa
+  python 03_train.py --data data/SIDD_scene_split_mixed --tag HSENet --no_swin
+  python 03_train.py --data data/SIDD_scene_split_down --tag HSENet_down --no_swin
+  python 03_train.py --tag HSENet_native --no_swin
+  python 03_train.py --tag HSENetS
+  python 03_train.py --tag HSENetS_noAtt --no_att_gate --no_bottleneck_sa
   python 03_train.py --tag DnCNN_retrained --arch dncnn --loss mse
   W=runs
 fi
-hs()  { echo "$W/HSENet_full.keras"; }
-[ "$W" = runs ] && hs() { echo runs/HSENet_full/HSENet_full.keras; }
+wt() { [ "$W" = runs ] && echo "runs/$1/$1.keras" || ls "$W/$1".h5 "$W/$1".keras 2>/dev/null | head -1; }
+hs() { wt HSENet; }
 
-keras_models=("HSENet:$(hs)" "HSENetNoSwin:$W/abl_noSwin.keras" "DnCNN:$W/DnCNN_retrained.keras")
-[ "$W" = runs ] && keras_models=("HSENet:runs/HSENet_full/HSENet_full.keras" "HSENetNoSwin:runs/abl_noSwin/abl_noSwin.keras" "DnCNN:runs/DnCNN_retrained/DnCNN_retrained.keras")
+keras_models=("HSENet:$(wt HSENet)" "DnCNN:$(wt DnCNN_retrained)")
 
 run_all () {   # $1 = tag suffix, rest = dataset arguments
   local suf=$1; shift
@@ -61,5 +66,17 @@ done
 # ---- 6. DND (official server; no public ground truth) -------------------------------------------
 python 06_dnd_submission.py --model "$(hs)" --dnd_dir data/dnd_2017 --out dnd_submission
 echo "Zip dnd_submission/bundled and upload it at https://noise.visinf.tu-darmstadt.de/"
+
+# ---- 7. training scale and ablation (Table VI): native and downscaled protocol --------------------
+for v in HSENet_down HSENet_native HSENetS HSENetS_noAtt; do
+  python 04_eval_keras.py --model "$(wt $v)" --dataset sidd_val --sidd_dir data/SIDD_Validation --out "$OUT" --tag $v
+  python 04_eval_keras.py --model "$(wt $v)" --dataset scene_test --split_dir data/SIDD_scene_split --out "$OUT" --tag $v
+done
+for v in HSENet HSENet_down HSENet_native HSENetS HSENetS_noAtt DnCNN_retrained; do
+  python 10_eval_downscaled.py --model "$(wt $v)" --tag $v --out "$OUT/downscaled"
+done
+python 10_eval_downscaled.py --model none --tag noisy --out "$OUT/downscaled"
+python 10_eval_downscaled.py --method restormer --restormer_arch $RA --restormer_weights $RW --tag Restormer --out "$OUT/downscaled"
+python 10_eval_downscaled.py --method uformer --uformer_repo $UR --uformer_weights $UW --tag Uformer --out "$OUT/downscaled"
 
 python 07_make_tables.py "$OUT"

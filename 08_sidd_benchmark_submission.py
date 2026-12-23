@@ -14,7 +14,7 @@ submission format: SubmitSrgb.mat with
 Zip SubmitSrgb.mat and upload it.
 
   python 08_sidd_benchmark_submission.py --model ../DSENet/DN_model/ConeNet_v8.keras --channel_order bgr
-  python 08_sidd_benchmark_submission.py --model runs/HSENet_full/HSENet_full.keras
+  python 08_sidd_benchmark_submission.py --model weights/HSENet.h5
 """
 import argparse
 import os

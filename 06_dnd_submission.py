@@ -15,7 +15,7 @@ paper/supplement. If you do not submit, present DND as a visual demonstration on
 show any "clean" panel for DND.
 
   pip install h5py
-  python 06_dnd_submission.py --model runs/HSENet_full/HSENet_full.keras
+  python 06_dnd_submission.py --model weights/HSENet.h5
 """
 import argparse
 import os

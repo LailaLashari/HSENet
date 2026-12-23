@@ -1,22 +1,28 @@
 # Trained weights
 
-The weight files are larger than GitHub's 100 MB file limit, so they are attached to the
-GitHub **Release** of this repository (or use Git LFS) instead of being committed.
+`HSENet.h5` (46.6 MB), the model reported in the paper, is included in this folder. It is a Keras-2 HDF5 file that
+loads with `hsenet_tf.load_any` under TensorFlow 2.15 (it was converted from the Kaggle output with
+`tools/weights_to_h5.py`; the outputs of the two files are identical).
 
-| File | Model | Parameters | Size | Used for |
-|---|---|---|---|---|
-| `HSENet_full.keras` | HSENet (with Swin blocks) | 14,548,375 | 175 MB | all main results |
-| `abl_noSwin.keras` | HSENet without Swin blocks | 11,568,215 | 139 MB | ablation, fast variant |
-| `DnCNN_retrained.keras` | DnCNN retrained on the same split | 560,323 | 7 MB | baseline |
+The models of the ablation study are attached to the GitHub **Release** of this repository, because some of them
+exceed GitHub's 100 MB file limit.
 
-Download them into this folder and check them with
+| File | Model | Training patches | Parameters | Size | Used for |
+|---|---|---|---|---|---|
+| `HSENet.h5` | HSENet | native + downscaled | 11,568,215 | 47 MB | all main results |
+| `HSENet_down.h5` | HSENet | downscaled only | 11,568,215 | 47 MB | Table VI |
+| `HSENet_native.keras` | HSENet | native only | 11,568,215 | 139 MB | Table VI |
+| `HSENetS.keras` | HSENet-S (with Swin blocks) | native only | 14,548,375 | 175 MB | Tables II and VI |
+| `HSENetS_noAtt.keras` | HSENet-S without attention gates and bottleneck self-attention | native only | 14,275,651 | 172 MB | Table VI |
+| `DnCNN_retrained.keras` | DnCNN retrained on the same split | native only | 560,323 | 7 MB | baseline |
+
+Check the files with
 
 ```bash
-cd weights && sha256sum -c SHA256SUMS
+cd weights && sha256sum -c SHA256SUMS --ignore-missing
 ```
 
-Baseline weights are the authors' official SIDD models and must be downloaded from their
-repositories into `weights/baselines/`:
+Baseline weights are the authors' official SIDD models; download them into `weights/baselines/`:
 
 * Restormer: `real_denoising.pth` from https://github.com/swz30/Restormer (save as `restormer_real_denoising.pth`)
 * Uformer: `Uformer_B.pth` (SIDD) from https://github.com/ZhendongWang6/Uformer

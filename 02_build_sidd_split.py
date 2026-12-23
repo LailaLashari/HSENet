@@ -1,26 +1,24 @@
 """
-02_build_sidd_split.py  --  Reviewer points 1 + 2: a leakage-free split at NATIVE resolution
+02_build_sidd_split.py  --  leakage-free SIDD-Small split and 128x128 training patches
 
-Replaces: dataset/Patches.py (random 256 crops) + the cv2.resize(...,(128,128)) in load_images()
-          + train_test_split(...) on patches in New_ConeNet_v7.ipynb.
-
-What it does
-  * Source: SIDD_Small_sRGB_Only/Data  (160 scene instances, 1 noisy/GT pair each; the folder name
+  * Source: SIDD_Small_sRGB_Only/Data (160 captures, one noisy/clean pair each; the folder name
     <instance>_<scene>_<phone>_<ISO>_... gives the scene number).
-  * Split by IDENTIFIER, never by patch:
-      - test_scenes (default 009, 010): every capture of these scenes is held out completely
-        -> "scene-disjoint" test set (full images, evaluated by 04_eval_hsenet.py --dataset scene_test)
-      - from the remaining instances, val_frac of the INSTANCES go to validation (early stopping)
-      - the rest is training
-    All patches of one capture (noisy + GT) stay in one partition.
-  * Patches are 128x128 crops cut at native resolution -- NO resizing anywhere.
-  * The official SIDD validation set (1280 blocks from 40 captures that are not in SIDD Small/Medium)
-    is the main benchmark test set; it is read directly from the .mat files by 04/05.
+  * The split is made by capture and by scene, never by patch:
+      - test_scenes (default 009 and 010): every capture of these scenes is held out
+        -> scene-disjoint test set (full images, evaluated by 04_eval_keras.py --dataset scene_test)
+      - val_frac of the remaining captures (stratified by phone) form the validation set
+      - the rest is training (135 captures)
+  * --scale_mode controls how the 150 patches per capture are cut:
+      native  128x128 crops at full resolution
+      down    256x256 crops resized to 128x128 (bilinear, identical for noisy and clean)
+      mixed   75 native + 75 down patches per capture  <- training data of the final HSENet
+  * Test images are never resized. The official SIDD Validation set (1,280 blocks from 40 captures
+    outside SIDD-Small) is the main test set and is read directly from the .mat files by 04/05.
 
 Outputs (in --out):
   train/input, train/groundtruth, val/input, val/groundtruth   PNG patches  <instance>__<k>.png
-  manifest_instances.csv   instance -> scene, phone, ISO, split   (quote this in the paper)
-  manifest_patches.csv     patch -> instance, scene, split, y, x
+  manifest_instances.csv   capture -> scene, phone, ISO, split
+  manifest_patches.csv     patch -> capture, scene, split, y, x, kind (native / down)
 """
 import argparse
 import csv
@@ -39,6 +37,9 @@ ap.add_argument('--patches_per_image', type=int, default=150,
                 help='150 x ~136 train instances ~= 20k patches (same budget as before)')
 ap.add_argument('--ps', type=int, default=128)
 ap.add_argument('--seed', type=int, default=2026)
+ap.add_argument('--scale_mode', choices=['native', 'down', 'mixed'], default='native',
+                help='native: 128x128 crops at full resolution; down: 256x256 crops resized to 128x128 (bilinear); '
+                     'mixed: half native, half down (the training data of the final HSENet)')
 args = ap.parse_args()
 rng = np.random.RandomState(args.seed)
 
@@ -107,18 +108,25 @@ for part, lst in (('train', train), ('val', val)):
             n, g = cv2.imread(nf), cv2.imread(gf)      # stays BGR on disk (normal PNG)
             assert n is not None and g is not None and n.shape == g.shape, nf
             H, W = n.shape[:2]
-            for _ in range(per_pair):
-                y, x = rng.randint(0, H - PS + 1), rng.randint(0, W - PS + 1)
+            for j in range(per_pair):
+                kind = {'native': 'native', 'down': 'down',
+                        'mixed': 'native' if j < per_pair // 2 else 'down'}[args.scale_mode]
+                s = PS if kind == 'native' else 2 * PS
+                y, x = rng.randint(0, H - s + 1), rng.randint(0, W - s + 1)
+                pn, pg = n[y:y + s, x:x + s], g[y:y + s, x:x + s]
+                if kind == 'down':          # same bilinear resize for the noisy and the clean crop
+                    pn = cv2.resize(pn, (PS, PS), interpolation=cv2.INTER_LINEAR)
+                    pg = cv2.resize(pg, (PS, PS), interpolation=cv2.INTER_LINEAR)
                 name = f"{i['instance']}__{k:04d}.png"
-                cv2.imwrite(os.path.join(di, name), n[y:y + PS, x:x + PS])
-                cv2.imwrite(os.path.join(dg, name), g[y:y + PS, x:x + PS])
-                rows.append([name, part, i['instance'], i['scene'], i['phone'], y, x])
+                cv2.imwrite(os.path.join(di, name), pn)
+                cv2.imwrite(os.path.join(dg, name), pg)
+                rows.append([name, part, i['instance'], i['scene'], i['phone'], y, x, kind])
                 k += 1
         print(f"{part:5s} {i['instance']}: {k} patches")
 
 with open(os.path.join(args.out, 'manifest_patches.csv'), 'w', newline='') as f:
     w = csv.writer(f)
-    w.writerow(['patch', 'split', 'instance', 'scene', 'phone', 'y', 'x'])
+    w.writerow(['patch', 'split', 'instance', 'scene', 'phone', 'y', 'x', 'kind'])
     w.writerows(rows)
 
 c = Counter(r[1] for r in rows)
@@ -126,7 +134,7 @@ summary = [
     f'instances: train {len(train)}, val {len(val)}, scene-disjoint test {len(test)}',
     f'scenes:    train {sorted({i["scene"] for i in train})}, val {sorted({i["scene"] for i in val})}, '
     f'test {sorted({i["scene"] for i in test})}',
-    f'patches ({PS}x{PS}, native resolution, no resizing): train {c["train"]}, val {c["val"]}',
+    f'patches ({PS}x{PS}, scale mode {args.scale_mode}): train {c["train"]}, val {c["val"]}',
     'no instance appears in two partitions; test scenes never appear in train/val',
 ]
 print('\n'.join(summary))
