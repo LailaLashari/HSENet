@@ -1,46 +1,64 @@
-"""Visual-comparison figures: one row per sample, one column per method, zoomed crops.
+"""Visual-comparison figures: one row per sample, one column per method, zoomed crops of equal size.
 usage: python tools/make_figures.py <spec.json> <out.png>
-spec = {"methods": ["Noisy", "BM3D", ...], "rows": [{"label": "...", "files": {"Noisy": path, ...},
-        "box": [y, x, size]}], "title_fontsize": 22}
-A missing file draws an empty grey tile labelled "n/a" (e.g. no clean reference for DND)."""
-import json, sys
-import cv2, numpy as np
+spec = {"methods": ["Noisy", "BM3D", ...], "rows": [{"files": {"Noisy": path, ...}, "box": [y, x, size],
+        "psnr": {"Noisy": "28.48 dB", ...}}], "tile": 300}
+Every tile has the same size; the PSNR is written in a strip below the tile (left empty for the reference).
+A method without a file in a row draws a light-grey tile labelled "n/a"."""
+import json
+import os
+import sys
+
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+FONT_DIRS = ['/usr/share/fonts/truetype/liberation', '/usr/share/fonts/truetype/dejavu', '/Library/Fonts',
+             '/System/Library/Fonts/Supplemental', 'C:/Windows/Fonts']
+
+
+def font(names, size):
+    for d in FONT_DIRS:
+        for n in names:
+            p = os.path.join(d, n)
+            if os.path.exists(p):
+                return ImageFont.truetype(p, size)
+    return ImageFont.load_default()
 
 
 def tile(path, box, size):
-    if path is None:
+    if path is None or not os.path.exists(path):
         t = np.full((size, size, 3), 235, np.uint8)
         cv2.putText(t, 'n/a', (size // 2 - 28, size // 2 + 8), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (120, 120, 120), 2)
         return t
-    im = cv2.imread(path, cv2.IMREAD_COLOR)
+    im = cv2.cvtColor(cv2.imread(path, cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
     y, x, s = box
-    c = im[y:y + s, x:x + s]
-    return cv2.resize(c, (size, size), interpolation=cv2.INTER_NEAREST)
+    return cv2.resize(im[y:y + s, x:x + s], (size, size), interpolation=cv2.INTER_NEAREST)
 
 
 def main(spec_path, out):
     spec = json.load(open(spec_path))
-    methods, size, gap, head = spec['methods'], spec.get('tile', 220), 6, 40
-    rows = spec['rows']
+    methods, rows = spec['methods'], spec['rows']
+    size, gap, head, strip = spec.get('tile', 300), 8, 50, 40
+    f_head = font(['LiberationSans-Bold.ttf', 'DejaVuSans-Bold.ttf', 'Arial Bold.ttf', 'arialbd.ttf'], 30)
+    f_lab = font(['LiberationSans-Regular.ttf', 'DejaVuSans.ttf', 'Arial.ttf', 'arial.ttf'], 27)
     W = len(methods) * size + (len(methods) - 1) * gap
-    H = head + len(rows) * size + (len(rows) - 1) * gap
-    canvas = np.full((H, W, 3), 255, np.uint8)
+    H = head + len(rows) * (size + strip) + (len(rows) - 1) * gap
+    canvas = Image.new('RGB', (W, H), 'white')
+    d = ImageDraw.Draw(canvas)
     for j, m in enumerate(methods):
-        (tw, th), _ = cv2.getTextSize(m, cv2.FONT_HERSHEY_SIMPLEX, 0.75, 2)
-        cv2.putText(canvas, m, (j * (size + gap) + (size - tw) // 2, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.75, (0, 0, 0), 2,
-                    cv2.LINE_AA)
+        tw = d.textlength(m, font=f_head)
+        d.text((j * (size + gap) + (size - tw) / 2, 8), m, font=f_head, fill='black')
     for i, r in enumerate(rows):
+        y0 = head + i * (size + strip + gap)
         for j, m in enumerate(methods):
-            y0, x0 = head + i * (size + gap), j * (size + gap)
-            canvas[y0:y0 + size, x0:x0 + size] = tile(r['files'].get(m), r['box'], size)
-            if m in r.get('psnr', {}):
-                txt = r['psnr'][m]
-                cv2.rectangle(canvas, (x0, y0 + size - 26), (x0 + size, y0 + size), (255, 255, 255), -1)
-                (tw, _), _ = cv2.getTextSize(txt, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 1)
-                cv2.putText(canvas, txt, (x0 + (size - tw) // 2, y0 + size - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.6,
-                            (0, 0, 0), 1, cv2.LINE_AA)
-    cv2.imwrite(out, canvas)
-    print('wrote', out, canvas.shape)
+            x0 = j * (size + gap)
+            canvas.paste(Image.fromarray(tile(r['files'].get(m), r['box'], size)), (x0, y0))
+            txt = r.get('psnr', {}).get(m)
+            if txt:
+                tw = d.textlength(txt, font=f_lab)
+                d.text((x0 + (size - tw) / 2, y0 + size + 5), txt, font=f_lab, fill='black')
+    canvas.save(out)
+    print('wrote', out, canvas.size)
 
 
 if __name__ == '__main__':
