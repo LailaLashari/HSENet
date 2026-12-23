@@ -32,7 +32,8 @@ after warm-up, with device synchronization, per 256×256 image.
 | **HSENet** | 11.57 | 112.6 | 47 | 38.69 / 0.906 | 41.20 / 0.964 |
 | HSENet-S (with Swin, native patches only) | 14.55 | 154.3 | 136 | 38.93 / 0.907 | 41.23 / 0.964 |
 | Uformer-B (official weights) | 50.88 | 171.6 | 161 | 39.81 / 0.914 | 42.67 / 0.970 |
-| Restormer (official weights) | 26.11 | 282.0 | 327 | **39.93 / 0.915** | **42.69 / 0.970** |
+| Restormer (official weights) | 26.11 | 282.0 | 327 | 39.93 / 0.915 | 42.69 / 0.970 |
+| NAFNet-width64 (official weights) | 115.98 | 126.6 | not timed on the M2 Pro | **40.21 / 0.918** | **43.76 / 0.975** |
 
 HSENet and `HSENet_native` share one architecture, so the latency of HSENet was measured on the
 `HSENet_native` model (same layers, different weights).
@@ -50,6 +51,7 @@ HSENet and `HSENet_native` share one architecture, so the latency of HSENet was 
 | DnCNN (retrained) | native only | 36.67 | 35.71 | 39.78 |
 | Uformer-B (official) | SIDD-Medium | 39.81 | 36.97 | 42.67 |
 | Restormer (official) | SIDD-Medium | 39.93 | 37.62 | 42.69 |
+| NAFNet (official) | SIDD-Medium | 40.21 | 37.52 | 43.76 |
 
 **RENOIR and NIND** (central 1024×1024 region of every image, native resolution, no fine-tuning):
 
@@ -61,6 +63,7 @@ HSENet and `HSENet_native` share one architecture, so the latency of HSENet was 
 | **HSENet** | 30.31 / 0.820 / 0.775 | 32.94 / 0.903 / 0.801 |
 | Uformer-B | 30.65 / 0.826 / 0.711 | 32.96 / 0.902 / 0.775 |
 | Restormer | 30.78 / 0.836 / 0.746 | 33.22 / 0.904 / 0.766 |
+| NAFNet | 25.24 / 0.737 / 0.597 | 27.52 / 0.796 / 0.694 |
 
 **CBSD68, synthetic noise** (PSNR / SSIM; learned models trained on SIDD real noise only; BM3D receives the true σ for
 Gaussian noise):
@@ -73,6 +76,10 @@ Gaussian noise):
 | **HSENet** | 27.90 / 0.850 | 24.85 / 0.774 | 19.60 / 0.629 | 23.52 / 0.670 |
 | Uformer-B | 27.76 / 0.820 | 25.16 / 0.751 | 21.19 / 0.621 | 25.08 / 0.717 |
 | Restormer | 28.35 / 0.836 | 25.64 / 0.759 | 19.50 / 0.554 | 25.98 / 0.731 |
+| NAFNet | 25.59 / 0.776 | 14.13 / 0.306 | 4.96 / 0.003 | 22.98 / 0.660 |
+
+NAFNet fails on three RENOIR and two NIND images (PSNR of roughly 10–12 dB on those images, see the per-image CSVs) and
+on Gaussian noise with σ ≥ 25.
 
 **DND**: no public ground truth; scores come from the benchmark server (see below). Visual examples:
 `figures/fig7_dnd.png`.
@@ -99,7 +106,7 @@ common_eval.py                PSNR / SSIM / Pratt FOM, tiled inference, dataset 
 03_train.py                   training (Adam 1e-4, batch 16, plateau schedule, early stopping on validation PSNR)
 train/HSENet_kaggle_training.ipynb   notebook that trained the final HSENet on Kaggle
 04_eval_keras.py              evaluate HSENet / DnCNN (or the noisy input) on any test set
-05_eval_baselines.py          evaluate Restormer, Uformer and BM3D with the same protocol
+05_eval_baselines.py          evaluate Restormer, Uformer, NAFNet and BM3D with the same protocol
 06_dnd_submission.py          build the official DND sRGB submission
 07_make_tables.py             tables from results/*.csv
 08_sidd_benchmark_submission.py   SIDD Benchmark submission file

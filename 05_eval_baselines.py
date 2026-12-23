@@ -33,7 +33,7 @@ import numpy as np
 import common_eval as C
 
 ap = argparse.ArgumentParser()
-ap.add_argument('--method', choices=['restormer', 'uformer', 'bm3d'], required=True)
+ap.add_argument('--method', choices=['restormer', 'uformer', 'nafnet', 'bm3d'], required=True)
 ap.add_argument('--dataset', choices=['sidd_val', 'scene_test', 'paired', 'cbsd68', 'mixed'], required=True)
 ap.add_argument('--restormer_arch', default='third_party/Restormer/basicsr/models/archs/restormer_arch.py')
 ap.add_argument('--restormer_weights', default='weights/baselines/restormer_real_denoising.pth')
@@ -41,6 +41,8 @@ ap.add_argument('--restormer_gaussian_weights', default='',
                 help='for --dataset cbsd68 use the official gaussian_color_denoising_blind.pth (Restormer repo)')
 ap.add_argument('--uformer_repo', default='third_party/Uformer')
 ap.add_argument('--uformer_weights', default='weights/baselines/Uformer_B.pth')
+ap.add_argument('--nafnet_repo', default='third_party/NAFNet')
+ap.add_argument('--nafnet_weights', default='weights/baselines/NAFNet-SIDD-width64.pth')
 ap.add_argument('--sidd_dir', default='data/SIDD_Validation')
 ap.add_argument('--split_dir', default='data/SIDD_scene_split')
 ap.add_argument('--noisy_dir')
@@ -59,7 +61,7 @@ args = ap.parse_args()
 
 extra = {}
 # ------------------------------------------------------------------ methods
-if args.method in ('restormer', 'uformer'):
+if args.method in ('restormer', 'uformer', 'nafnet'):
     import torch
     if args.device == 'auto':
         dev = 'mps' if torch.backends.mps.is_available() else 'cuda' if torch.cuda.is_available() else 'cpu'
@@ -78,6 +80,15 @@ if args.method in ('restormer', 'uformer'):
         net.load_state_dict(ck.get('params', ck))
         extra['weights'] = os.path.basename(args.restormer_gaussian_weights if gauss else args.restormer_weights)
         mult = 8
+    elif args.method == 'nafnet':
+        sys.path.insert(0, args.nafnet_repo)
+        from basicsr.models.archs.NAFNet_arch import NAFNet
+        net = NAFNet(img_channel=3, width=64, middle_blk_num=12, enc_blk_nums=[2, 2, 4, 8], dec_blk_nums=[2, 2, 2, 2])
+        wpath = args.nafnet_weights
+        ck = torch.load(wpath, map_location='cpu')
+        net.load_state_dict(ck.get('params', ck), strict=True)
+        extra['weights'] = os.path.basename(wpath)
+        mult = 16
     else:
         sys.path.append(args.uformer_repo)
         from utils import get_arch

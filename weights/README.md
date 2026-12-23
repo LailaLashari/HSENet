@@ -26,3 +26,4 @@ Baseline weights are the authors' official SIDD models; download them into `weig
 
 * Restormer: `real_denoising.pth` from https://github.com/swz30/Restormer (save as `restormer_real_denoising.pth`)
 * Uformer: `Uformer_B.pth` (SIDD) from https://github.com/ZhendongWang6/Uformer
+* NAFNet: `NAFNet-SIDD-width64.pth` from https://github.com/megvii-research/NAFNet

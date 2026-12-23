@@ -10,6 +10,7 @@ usage
   python 10_eval_downscaled.py --model weights/HSENet.h5 --tag HSENet
   python 10_eval_downscaled.py --model none --tag noisy
   python 10_eval_downscaled.py --method restormer --restormer_arch <restormer_arch.py> --restormer_weights <.pth> --tag Restormer
+  python 10_eval_downscaled.py --method nafnet --nafnet_repo third_party/NAFNet --nafnet_weights <.pth> --tag NAFNet
   python 10_eval_downscaled.py --method uformer --uformer_repo third_party/Uformer --uformer_weights <.pth> --tag Uformer
 Writes <out>/<tag>__sidd_val_downscaled_per_image.csv and prints the means.
 """
@@ -25,9 +26,10 @@ import common_eval as C
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--model', default='none', help='Keras model (.h5 / .keras) or "none" for the noisy input')
-ap.add_argument('--method', choices=['keras', 'restormer', 'uformer'], default='keras')
+ap.add_argument('--method', choices=['keras', 'restormer', 'uformer', 'nafnet'], default='keras')
 ap.add_argument('--restormer_arch'); ap.add_argument('--restormer_weights')
 ap.add_argument('--uformer_repo'); ap.add_argument('--uformer_weights')
+ap.add_argument('--nafnet_repo', default='third_party/NAFNet'); ap.add_argument('--nafnet_weights', default='weights/baselines/NAFNet-SIDD-width64.pth')
 ap.add_argument('--sidd_dir', default='data/SIDD_Validation')
 ap.add_argument('--out', default='results/downscaled')
 ap.add_argument('--tag', required=True)
@@ -40,7 +42,7 @@ if args.method == 'keras' and args.model != 'none':
 
     def run(x):
         return net(tf.convert_to_tensor(np.ascontiguousarray(x[None]), tf.float32), training=False).numpy()[0]
-elif args.method in ('restormer', 'uformer'):
+elif args.method in ('restormer', 'uformer', 'nafnet'):
     import torch
     if args.method == 'restormer':
         from runpy import run_path
@@ -48,6 +50,12 @@ elif args.method in ('restormer', 'uformer'):
         net = R(inp_channels=3, out_channels=3, dim=48, num_blocks=[4, 6, 6, 8], num_refinement_blocks=4,
                 heads=[1, 2, 4, 8], ffn_expansion_factor=2.66, bias=False, LayerNorm_type='BiasFree', dual_pixel_task=False)
         ck = torch.load(args.restormer_weights, map_location='cpu')
+        net.load_state_dict(ck.get('params', ck))
+    elif args.method == 'nafnet':
+        sys.path.insert(0, args.nafnet_repo)
+        from basicsr.models.archs.NAFNet_arch import NAFNet
+        net = NAFNet(img_channel=3, width=64, middle_blk_num=12, enc_blk_nums=[2, 2, 4, 8], dec_blk_nums=[2, 2, 2, 2])
+        ck = torch.load(args.nafnet_weights, map_location='cpu')
         net.load_state_dict(ck.get('params', ck))
     else:
         sys.path.insert(0, args.uformer_repo)

@@ -42,6 +42,7 @@ run_all () {   # $1 = tag suffix, rest = dataset arguments
   python 05_eval_baselines.py --method bm3d "$@" --out "$OUT" --tag "BM3D$suf"
   python 05_eval_baselines.py --method restormer --restormer_arch $RA --restormer_weights $RW "$@" --out "$OUT" --tag "Restormer$suf"
   python 05_eval_baselines.py --method uformer --uformer_repo $UR --uformer_weights $UW "$@" --out "$OUT" --tag "Uformer$suf"
+  python 05_eval_baselines.py --method nafnet --nafnet_repo third_party/NAFNet --nafnet_weights weights/baselines/NAFNet-SIDD-width64.pth "$@" --out "$OUT" --tag "NAFNet$suf"
 }
 
 # ---- 3. SIDD Validation (Table I/II) and scene-disjoint test ------------------------------------
@@ -78,5 +79,6 @@ done
 python 10_eval_downscaled.py --model none --tag noisy --out "$OUT/downscaled"
 python 10_eval_downscaled.py --method restormer --restormer_arch $RA --restormer_weights $RW --tag Restormer --out "$OUT/downscaled"
 python 10_eval_downscaled.py --method uformer --uformer_repo $UR --uformer_weights $UW --tag Uformer --out "$OUT/downscaled"
+python 10_eval_downscaled.py --method nafnet --tag NAFNet --out "$OUT/downscaled"
 
 python 07_make_tables.py "$OUT"
