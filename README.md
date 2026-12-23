@@ -215,26 +215,4 @@ DND has no public ground truth. Build the submission and upload it to the benchm
 ```bash
 python 06_dnd_submission.py --model weights/HSENet.h5 --dnd_dir data/dnd_2017 --out dnd_submission
 cd dnd_submission && zip -r ../hsenet_dnd_srgb.zip bundled
-```
 
-## Changes since the first submission
-
-The first submitted version of the paper had four problems, all corrected here:
-
-1. The SIDD split was made per patch, so every test patch came from an image that also supplied training patches.
-   `tools/01_audit_current_split.py` and `tools/audit_split_report.txt` document this.
-2. All test images were downscaled from 256×256 to 128×128, and the transformer baselines received BGR input.
-3. The Swin layers of the submitted network held no weights and acted as identity layers, so that network was in effect
-   the HSENet architecture without Swin blocks.
-4. Baselines were timed on different devices.
-
-This repository uses a split by capture and scene, scores every method at native resolution with one protocol, trains
-HSENet on mixed-scale patches, and evaluates working Swin blocks separately as HSENet-S.
-
-## Citation
-
-See [`CITATION.cff`](CITATION.cff).
-
-## License
-
-MIT (see [`LICENSE`](LICENSE)). The datasets and the baseline models keep their own licences.
