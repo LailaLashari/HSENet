@@ -2,7 +2,7 @@
 
 Code, data splits, trained weights and per-image results for
 
-> L. Baloch, M. S. Ali, R. Ali, S. U. Bazai, and N. Mokhtar, “Deep Denoiser: A Hybrid Deep Learning Approach for
+> L. Baloch, M. S. Ali, R. Ali, S. U. Bazai, and B. Naeem, “Deep Denoiser: A Hybrid Deep Learning Approach for
 > Image Noise Reduction,” *IEEE Transactions on Consumer Electronics* (under review, manuscript TCE-2026-10-4168).
 
 HSENet is a U-shaped encoder–decoder for denoising sRGB camera images. Each encoder stage has a multi-scale

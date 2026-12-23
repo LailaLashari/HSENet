@@ -10,8 +10,8 @@ authors:
     given-names: Raza
   - family-names: Bazai
     given-names: Sibghat Ullah
-  - family-names: Mokhtar
-    given-names: Norrima
+  - family-names: Naeem
+    given-names: Bushra
 license: MIT
 preferred-citation:
   type: article
@@ -25,7 +25,7 @@ preferred-citation:
       given-names: Raza
     - family-names: Bazai
       given-names: Sibghat Ullah
-    - family-names: Mokhtar
-      given-names: Norrima
+    - family-names: Naeem
+      given-names: Bushra
   journal: "IEEE Transactions on Consumer Electronics"
   notes: "Under review (manuscript TCE-2026-10-4168)"
